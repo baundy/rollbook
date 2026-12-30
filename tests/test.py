@@ -81,6 +81,14 @@ with sync_playwright() as p:
     page.fill('.askbar input', 'attendance in CN'); page.click('.askbar button')
     assert page.inner_text('.chat p >> nth=-1').startswith('Computer Networks:')
 
+    # Imports add once and never undo a tick or a deletion
+    data = {'messages': [{'id': 'gm-1', 'title': 'Hi', 'at': 1798600000000, 'important': True, 'unread': True}],
+            'assignments': [{'id': 'gc-1', 'title': 'A1', 'due': '2099-01-02T10:00:00Z', 'hasTime': True}]}
+    assert page.evaluate("d => applyImport(d)", data) == 2
+    page.evaluate("toggleTask('gc-1'); removeItem('gm-1')")
+    assert page.evaluate("d => applyImport(d)", data) == 0
+    assert page.evaluate("S.items['gc-1'].done && S.items['gm-1'].del")
+
     # 4. Backup then restore into an empty app
     with page.expect_download() as d: page.evaluate('ACT.export()')
     backup = open(d.value.path()).read()

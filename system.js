@@ -93,8 +93,9 @@ PAGES.settings = () => {
     + card('Profile', `<label>Your name<input data-pref="name" maxlength="40" value="${esc(prefs.name)}"></label><label>Minimum attendance %<input type="number" min="1" max="100" data-pref="target" value="${+prefs.target}"></label>`)
     + card('Appearance', `<label>Theme${sel('theme', ['dark', 'light'])}</label><label>Accent colour${sel('colour', ['violet', 'indigo', 'teal', 'plum', 'amber'])}</label>`)
     + card('Notifications', `<p class="mute">A summary notification when you open AURA. No background alerts yet.</p>${line(prefs.notify ? 'Turn off' : 'Turn on', 'Browser notification', 'notify')}`)
+    + appsCard()
     + card('Sync and integrations', line(user ? 'Sign out' : 'Sign in with Google to sync', esc(syncMsg || (user ? user.email : window.FIREBASE_CONFIG ? 'Not signed in' : 'Not set up: data is only on this device')), 'sync')
-      + ['Gmail', 'WhatsApp', 'Google Calendar', 'Google Drive', 'Composio'].map(n => `<div class="row"><span class="grow">${n}</span>${chip('Not connected')}</div>`).join(''))
+      + ['WhatsApp', 'Google Calendar', 'Google Drive'].map(n => `<div class="row"><span class="grow">${n}</span>${chip('Not connected')}</div>`).join(''))
     + card('AI configuration', '<p>No AI model is connected. It will need a small backend to keep the API key secret; keys must never be typed into this app.</p>')
     + card('Permissions', '<p>Automations are off until you allow each one.</p>' + btn('Manage permissions', 'go', 'data-page="automations"'))
     + card('Privacy and data', '<p class="mute">No tracking. Records stay in this browser, plus your own Firebase project if you turn on sync. Backups are not encrypted.</p>'

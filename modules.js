@@ -55,7 +55,7 @@ PAGES.knowledge = () => title('Knowledge', 'Notes, documents and study material'
   + '<p class="mute">Files stay on this device and are not synced. Search does not read inside PDFs or slides yet.</p>';
 
 PAGES.inbox = () => title('Inbox', 'Messages you want to keep track of', btn('+ Message', 'add', 'data-type="message" ', 'b f'))
-  + '<p class="notice"><b>No accounts are connected.</b> Gmail and WhatsApp are not built yet, so paste or type important messages here.</p>'
+  + '<p class="notice">Gmail and Classroom import through <b>Settings → College updates</b> once your backend is set up. WhatsApp is not built.</p>'
   + card('Messages', items('message').sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.u - a.u)
     .map(m => row(m, `${m.unread ? '● ' : ''}${esc(m.title)}`, `${esc(m.channel)} · ${esc(m.from)} ${niceDay(m.date)}<br>${esc(m.text)}`,
       `${m.important ? chip('Important', 'High') : ''}${btn(m.unread ? 'Mark read' : 'Unread', 'readMsg', `data-id="${esc(m.id)}"`, 'link')}${btn('Make task', 'toTask', `data-id="${esc(m.id)}"`, 'link')}`)).join('') || empty('No messages.'));

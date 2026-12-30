@@ -78,7 +78,7 @@ async function startSync() {
         .catch(err => { syncMsg = 'Not synced yet: ' + err.code; if (!busy()) render(); });
       push = up;
       stop = F.onSnapshot(ref, snap => { if (snap.exists()) { S = merge(S, snap.data()); persist(); if (!busy()) render(); } });
-      up(); window.ononline = up;
+      up().then(autoImport); window.ononline = up;
     });
   } catch { syncMsg = 'Sync unavailable (offline)'; }
 }
