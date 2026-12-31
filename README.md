@@ -18,6 +18,16 @@ If you open the app some other way (a new address, or double-clicking `index.htm
 and `ALLOWED_ORIGIN` (`https://YOURNAME.github.io`, no path). In AURA: Settings > College updates.
 Updates are fetched when you open the app (at most hourly) or press Import now.
 
+## AI assistant
+In the Worker, open **Bindings > Add > Workers AI** and name it `AI`. No extra key is needed. The free daily
+allowance stops for the day when used up. The model can only reply with text.
+
+## Tasks from mail, documents and background alerts
+- **Tasks from mail:** Automations > Tasks from messages > Ask me first. Or press Find tasks in Inbox. Only the subject and preview are read.
+- **Documents:** add a file under Knowledge. PDF, Word and Excel are read by the backend (5 MB max); PowerPoint and text in the browser.
+- **Background alerts:** in the Worker add a **KV namespace** binding named `STORE` and a **Cron Trigger** `0 */3 * * *`
+  (every 3 hours, to stay within Composio's free allowance). Then Settings > College updates > Turn background alerts on.
+
 ## Run it on your computer
 In this folder run `python -m http.server 8000`, then open http://localhost:8000.
 
@@ -43,9 +53,9 @@ In this folder run `python -m http.server 8000`, then open http://localhost:8000
 - Attendance is one mark per subject per day, as before.
 
 ## Not built yet
-- AI model, document reading and semantic search
+- AI actions that change records, and meaning-based (semantic) search
 - Gmail, WhatsApp, Google Calendar, Google Drive, Composio
-- Anything that runs while the app is closed
+- Custom automation rules, app lock, syncing of attached files
 
 These need a small **backend** (a server you control) to hold API keys. `TOOLS` in `system.js` is the list of
 actions an AI would be allowed to call; permission checks must be repeated on that server.

@@ -110,6 +110,7 @@ function editItem(type, id, preset = {}) {
         if (!f) continue;
         if (f.size > 20e6) throw new Error('File is larger than 20 MB');
         await putFile(newId, f);
+        await dropText(newId);
         data.fileName = f.name;
       } else if (kind === 'check') data[key] = el.checked;
       else if (kind === 'subtasks') data[key] = el.value.split('\n').map(x => x.trim()).filter(Boolean)
@@ -118,11 +119,12 @@ function editItem(type, id, preset = {}) {
     }
     putItem(type, data, newId);
     save();
+    if (type === 'note' && data.fileName) readDoc(newId, true);
   });
 }
 ACT.add = el => editItem(el.dataset.type, null, el.dataset.date ? { date: el.dataset.date } : {});
 ACT.edit = el => editItem(el.dataset.type, el.dataset.id);
-ACT.del = el => { if (confirm('Delete this?')) { dropFile(el.dataset.id).catch(() => {}); removeItem(el.dataset.id); save(); } };
+ACT.del = el => { if (confirm('Delete this?')) { dropFile(el.dataset.id).catch(() => {}); dropText(el.dataset.id); removeItem(el.dataset.id); save(); } };
 ACT.go = el => { view = { page: el.dataset.page }; $('#dlg').close(); render(); scrollTo(0, 0); };
 ACT.tab = el => { view = { page: view.page, tab: el.dataset.tab }; render(); };
 function download(blob, name) {

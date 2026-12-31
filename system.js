@@ -32,8 +32,19 @@ const chat = []; // kept only until you close the app
 const chatBox = () => `<div class="chat">${[{ me: false, text: `Hi ${prefs.name}. Try one of these, or type your own.` }, ...chat].map(m => `<p class="${m.me ? 'me' : ''}">${esc(m.text)}</p>`).join('')}</div>
     <div class="btns start">${['Daily briefing', 'My attendance', 'Upcoming tasks'].map(x => btn(x, 'ask', `data-q="${x}"`)).join('')}</div>
     <form data-form="ask" class="askbar"><input name="q" placeholder="Ask about your records…" autocomplete="off" maxlength="200"><button class="b f">Send</button></form>`;
-PAGES.assistant = () => title('Assistant', 'On-device helper · no AI model connected') + card('', chatBox());
-function ask(q) { if (!q.trim()) return; chat.push({ me: true, text: q }, { me: false, text: reply(q) }); render(); document.querySelector('.chat p:last-child')?.scrollIntoView({ block: 'nearest' }); }
+PAGES.assistant = () => title('Assistant', aiReady() ? 'AI answers from your records · check important facts' : 'On-device helper · sign in and add your backend to use AI') + card('', chatBox());
+async function ask(q) {
+  if (!q.trim()) return;
+  const history = chat.slice(-6), answer = { me: false, text: 'Thinking…' };
+  chat.push({ me: true, text: q }, answer);
+  const show = () => { render(); document.querySelector('.chat p:last-child')?.scrollIntoView({ block: 'nearest' }); };
+  // Commands such as "add task" are always handled on this device, never by the model
+  if (!aiReady() || /^\s*(add|create|new)\s+(a\s+)?task/i.test(q)) { answer.text = reply(q); return show(); }
+  show();
+  try { answer.text = (await backend('/ask', { question: q, records: aiRecords(q), history })).answer; }
+  catch (e) { answer.text = `AI unavailable: ${e.message}\n\nOn-device answer:\n${reply(q)}`; }
+  show();
+}
 ACT.ask = el => ask(el.dataset.q);
 
 // ---------- Automations: fixed local rules that run while the app is open ----------
@@ -44,6 +55,8 @@ const RULES = {
     find: () => items('exam').filter(e => e.date >= today() && e.date <= addDays(today(), 7)).map(e => ({ key: `exam-${e.id}-${e.date}`, title: `Prepare for ${e.title}`, due: e.date < addDays(today(), 1) ? e.date : addDays(e.date, -1) })) },
   bill: { name: 'Bill reminder', when: 'A bill is due soon', then: 'Create a payment task',
     find: () => items('bill').filter(b => b.date <= addDays(today(), +prefs.leadDays)).map(b => ({ key: `bill-${b.id}-${b.date}`, title: `Pay ${b.title}`, due: b.date })) }
+  ,
+  mail: { name: 'Tasks from messages', when: 'New messages arrive (needs the AI backend)', then: 'Suggest tasks for you to approve', find: () => [] }
 };
 const PERMS = [['off', 'Off'], ['ask', 'Ask me first'], ['auto', 'Do it automatically']];
 
@@ -51,7 +64,7 @@ const PERMS = [['off', 'Off'], ['ask', 'Ask me first'], ['auto', 'Do it automati
 function perform(id) {
   const log = S.items[id];
   try {
-    putItem('task', { title: log.title, due: log.due, priority: 'High', category: log.rule === 'bill' ? 'Personal' : 'Academic' }, 'auto-' + id);
+    putItem('task', { title: log.title, due: log.due, priority: log.rule === 'mail' ? 'Medium' : 'High', category: log.rule === 'bill' ? 'Personal' : 'Academic' }, 'auto-' + id);
     Object.assign(log, { status: 'Completed', u: Date.now() });
   } catch (err) { Object.assign(log, { status: 'Failed', error: String(err), u: Date.now() }); }
 }
@@ -73,14 +86,14 @@ function runAutomations() {
 }
 PAGES.automations = () => {
   const tab = view.tab || 'Rules', logs = items('log').sort((a, b) => b.u - a.u);
-  const line = l => `<div class="row"><div class="grow"><b>${esc(l.title)}</b><small>${esc(RULES[l.rule]?.name)} · ${niceDay(l.on)} ${esc(l.error)}</small></div>
+  const line = l => `<div class="row"><div class="grow"><b>${esc(l.title)}</b><small>${esc(RULES[l.rule]?.name)} · ${niceDay(l.on)} ${l.due ? '· due ' + niceDay(l.due) : ''} ${l.source ? '· from “' + esc(l.source) + '”' : ''} ${esc(l.error)}</small></div>
     ${l.status === 'Pending' ? btn('Approve', 'approve', `data-id="${esc(l.id)}"`, 'b f') + btn('Reject', 'reject', `data-id="${esc(l.id)}"`) : chip(l.status, l.status)}
     ${l.status === 'Failed' ? btn('Retry', 'approve', `data-id="${esc(l.id)}"`) : ''}</div>`;
   const pending = logs.filter(l => l.status === 'Pending');
-  const body = tab === 'Rules' ? Object.entries(RULES).map(([k, r]) => card(r.name, `<p><b>When:</b> ${r.when}<br><b>Then:</b> ${r.then}</p><label>Permission<select data-perm="${k}">${PERMS.map(([v, t]) => `<option value="${v}" ${(prefs.perms[k] || 'off') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  const body = tab === 'Rules' ? Object.entries(RULES).map(([k, r]) => card(r.name, `<p><b>When:</b> ${r.when}<br><b>Then:</b> ${r.then}</p><label>Permission<select data-perm="${k}">${PERMS.filter(([v]) => k !== 'mail' || v !== 'auto').map(([v, t]) => `<option value="${v}" ${(prefs.perms[k] || 'off') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       ${k === 'bill' ? `<label>Days before the due date<input type="number" min="0" max="30" data-pref="leadDays" value="${+prefs.leadDays}"></label>` : ''}`)).join('')
     : card(tab, (tab === 'Approvals' ? pending : logs.filter(l => l.status !== 'Pending')).map(line).join('') || empty('Nothing here.'));
-  return title('Automations', 'See and control what AURA does on its own') + `<p class="notice">Rules run only while AURA is open, and only change records inside AURA. ${pending.length} waiting for approval.</p>` + tabs(['Rules', 'Approvals', 'History'], tab) + body;
+  return title('Automations', 'See and control what AURA does on its own') + `<p class="notice">Rules run while AURA is open, and only change records inside AURA. Background alerts (Settings) only notify you. ${pending.length} waiting for approval.</p>` + tabs(['Rules', 'Approvals', 'History'], tab) + body;
 };
 ACT.approve = el => { perform(el.dataset.id); save(); };
 ACT.reject = el => { Object.assign(S.items[el.dataset.id], { status: 'Rejected', u: Date.now() }); save(); };
@@ -92,11 +105,11 @@ PAGES.settings = () => {
   return title('Settings', 'Profile, appearance, data and permissions') + '<div class="grid">'
     + card('Profile', `<label>Your name<input data-pref="name" maxlength="40" value="${esc(prefs.name)}"></label><label>Minimum attendance %<input type="number" min="1" max="100" data-pref="target" value="${+prefs.target}"></label>`)
     + card('Appearance', `<label>Theme${sel('theme', ['dark', 'light'])}</label><label>Accent colour${sel('colour', ['violet', 'indigo', 'teal', 'plum', 'amber'])}</label>`)
-    + card('Notifications', `<p class="mute">A summary notification when you open AURA. No background alerts yet.</p>${line(prefs.notify ? 'Turn off' : 'Turn on', 'Browser notification', 'notify')}`)
+    + card('Notifications', `<p class="mute">A summary when you open AURA. For alerts while it is closed, see College updates.</p>${line(prefs.notify ? 'Turn off' : 'Turn on', 'Browser notification', 'notify')}`)
     + appsCard()
     + card('Sync and integrations', line(user ? 'Sign out' : 'Sign in with Google to sync', esc(syncMsg || (user ? user.email : window.FIREBASE_CONFIG ? 'Not signed in' : 'Not set up: data is only on this device')), 'sync')
       + ['WhatsApp', 'Google Calendar', 'Google Drive'].map(n => `<div class="row"><span class="grow">${n}</span>${chip('Not connected')}</div>`).join(''))
-    + card('AI configuration', '<p>No AI model is connected. It will need a small backend to keep the API key secret; keys must never be typed into this app.</p>')
+    + card('AI configuration', '<p>Answers come from Llama 3.3 on Cloudflare Workers AI, through your backend. Each question sends your attendance, schedule, tasks, recent messages and notes to Cloudflare. Finding tasks and reading documents send that content too. The model cannot change anything without your approval.</p>')
     + card('Permissions', '<p>Automations are off until you allow each one.</p>' + btn('Manage permissions', 'go', 'data-page="automations"'))
     + card('Privacy and data', '<p class="mute">No tracking. Records stay in this browser, plus your own Firebase project if you turn on sync. Backups are not encrypted.</p>'
       + line('Back up', 'Records and files, as one download', 'export') + line('Restore', 'Merges a Rollbook or AURA backup', 'import')

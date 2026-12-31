@@ -89,6 +89,7 @@ ACT.sync = () => {
 };
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
-runAutomations(); render(); startSync();
+if (location.search === '?refresh') { localStorage.removeItem('aura:lastImport'); history.replaceState(null, '', location.pathname); } // opened from an alert
+runAutomations(); render(); loadTexts(); startSync();
 if (prefs.notify && window.Notification?.permission === 'granted')
   navigator.serviceWorker?.ready.then(reg => reg.showNotification('AURA', { body: briefing().slice(0, 3).join('\n'), icon: 'icon-192.png' }));

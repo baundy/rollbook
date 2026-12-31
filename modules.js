@@ -47,14 +47,14 @@ ACT.openDay = el => { view = { page: 'calendar', tab: 'Day', date: el.dataset.da
 const safeLink = u => /^https?:\/\//i.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open link</a>` : '';
 function noteList() {
   const q = (view.q || '').toLowerCase();
-  return items('note').filter(n => [n.title, n.kind, n.text, n.fileName, S.subjects[n.subject]?.name].join(' ').toLowerCase().includes(q)).sort((a, b) => b.u - a.u)
-    .map(n => row(n, esc(n.title), `${esc(n.kind)} · ${esc(S.subjects[n.subject]?.name)} ${esc((n.text || '').slice(0, 120))} ${safeLink(n.link)}`, n.fileName ? btn('Download', 'file', `data-id="${esc(n.id)}"`, 'link') : '')).join('') || empty('Nothing found.');
+  return items('note').filter(n => [n.title, n.kind, n.text, n.fileName, S.subjects[n.subject]?.name, TEXT[n.id]].join(' ').toLowerCase().includes(q)).sort((a, b) => b.u - a.u)
+    .map(n => row(n, esc(n.title), `${esc(n.kind)} · ${esc(S.subjects[n.subject]?.name)} ${esc((n.text || '').slice(0, 120))} ${safeLink(n.link)}`, docButtons(n))).join('') || empty('Nothing found.');
 }
 PAGES.knowledge = () => title('Knowledge', 'Notes, documents and study material', btn('+ Add', 'add', 'data-type="note"', 'b f'))
   + card('Library', `<input type="search" placeholder="Search titles, notes and file names" value="${esc(view.q)}" data-input="knowledge"><div id="notes">${noteList()}</div>`)
-  + '<p class="mute">Files stay on this device and are not synced. Search does not read inside PDFs or slides yet.</p>';
+  + '<p class="mute">Files and their text stay on this device. Reading a PDF or Word file sends it to your backend; PowerPoint and text files are read here. Scanned pages may not be readable.</p>';
 
-PAGES.inbox = () => title('Inbox', 'Messages you want to keep track of', btn('+ Message', 'add', 'data-type="message" ', 'b f'))
+PAGES.inbox = () => title('Inbox', 'Messages you want to keep track of', btn('Find tasks', 'suggest') + btn('+ Message', 'add', 'data-type="message" ', 'b f'))
   + '<p class="notice">Gmail and Classroom import through <b>Settings → College updates</b> once your backend is set up. WhatsApp is not built.</p>'
   + card('Messages', items('message').sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.u - a.u)
     .map(m => row(m, `${m.unread ? '● ' : ''}${esc(m.title)}`, `${esc(m.channel)} · ${esc(m.from)} ${niceDay(m.date)}<br>${esc(m.text)}`,

@@ -89,6 +89,37 @@ with sync_playwright() as p:
     assert page.evaluate("d => applyImport(d)", data) == 0
     assert page.evaluate("S.items['gc-1'].done && S.items['gm-1'].del")
 
+    # With a backend, questions go to the AI; "add task" stays on the device
+    page.evaluate("() => { prefs.api = 'https://x.test'; user = {email: 'a@b'}; fb = {auth: {currentUser: {getIdToken: async () => 't'}}}; window.backend = async (p, b) => { window.asked = b; return {answer: 'AI says hi'} } }")
+    page.evaluate("ask('what is due?')"); assert page.evaluate("chat.at(-1).text") == 'AI says hi'
+    assert 'Computer Networks' in page.evaluate("asked.records")
+    page.evaluate("ask('add task Read unit 5')"); assert page.evaluate("chat.at(-1).text").startswith('Added task')
+    page.evaluate("() => { prefs.api = ''; user = null }")
+
+    # Documents: read text and PowerPoint here, search inside them
+    import io, zipfile
+    z = io.BytesIO()
+    with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
+        f.writestr('ppt/slides/slide1.xml', '<p:sld xmlns:p="p" xmlns:a="a"><a:t>Dijkstra shortest path</a:t></p:sld>')
+    page.evaluate("view = {page:'knowledge'}; render()")
+    page.click('[data-act=add][data-type=note]'); page.fill('dialog [name=title]', 'Routing')
+    page.set_input_files('dialog [name=file]', {'name': 'r.pptx', 'mimeType': 'application/vnd.ms-powerpoint', 'buffer': z.getvalue()}); page.click('dialog .b.f')
+    page.wait_for_function("Object.values(TEXT).some(t => t.includes('Dijkstra'))")
+    page.fill('[data-input=knowledge]', 'dijkstra'); assert 'Routing' in page.inner_text('#notes')
+    assert 'Dijkstra' in page.evaluate("excerpts('explain dijkstra')[0]")
+
+    # Tasks from mail wait for approval
+    page.evaluate("""() => { prefs.api = 'https://x.test'; user = {email: 'a@b'}; prefs.perms.mail = 'ask';
+      window.backend = async p => p === '/tasks' ? {tasks: [{messageId: items('message')[0].id, title: 'Send the form', due: '2099-01-01'}]} : {answer: 'Short summary'} }""")
+    n_tasks = page.evaluate("items('task').length")
+    page.evaluate("suggestTasks(true)")
+    assert page.evaluate("items('task').length") == n_tasks
+    page.evaluate("view = {page:'automations', tab:'Approvals'}; render()"); page.click('.row:has-text("Send the form") [data-act=approve]')
+    assert page.evaluate("items('task').length") == n_tasks + 1
+    page.evaluate("view = {page:'knowledge'}; render()"); page.click('[data-act=summarise] >> nth=0')
+    page.wait_for_function("document.querySelector('#summary')?.textContent.startsWith('Short summary')"); page.click('dialog [data-close]')
+    page.evaluate("() => { prefs.api = ''; user = null }")
+
     # 4. Backup then restore into an empty app
     with page.expect_download() as d: page.evaluate('ACT.export()')
     backup = open(d.value.path()).read()

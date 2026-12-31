@@ -44,6 +44,6 @@ PAGES.home = () => {
     ${card('Upcoming deadlines', agendaList(dl.map(e => ({ ...e, time: niceDay(e.date) }))))}
     ${card('Appointments (30 days)', agendaList(appts.map(e => ({ ...e, time: niceDay(e.date) }))), go('personal', 'Personal'))}
     ${card('Important messages', unread().slice(0, 4).map(m => `<div class="row"><div class="grow"><b>${esc(m.title)}</b><small>${esc(m.from)}</small></div></div>`).join('') || empty('No unread important messages.'), go('inbox', 'Inbox'))}
-  </div></div><aside class="dock">${card('AURA Assistant', chatBox(), '<small>On device · not AI yet</small>')}</aside></div>`;
+  </div></div><aside class="dock">${card('AURA Assistant', chatBox(), `<small>${aiReady() ? 'AI' : 'On device'}</small>`)}</aside></div>`;
 };
 ACT.done = el => { toggleTask(el.dataset.id); save(); };
