@@ -45,7 +45,7 @@ function autoImport() { if (prefs.api && Date.now() - (+localStorage.getItem('au
 
 ACT.importNow = () => importNow(false);
 ACT.connect = async el => {
-  try { location.href = (await backend('/connect', { app: el.dataset.app })).url; }
+  try { location.href = (await backend('/connect', { app: el.dataset.app, back: location.origin + location.pathname })).url; }
   catch (e) { alert(e.message); }
 };
 const appsCard = () => card('College updates', `<label>Backend address<input data-pref="api" inputmode="url" placeholder="https://aura.yourname.workers.dev" value="${esc(prefs.api || '')}"></label>

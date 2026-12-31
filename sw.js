@@ -1,4 +1,4 @@
-const C='aura-v2';
+const C='aura-v3';
 const F=['./','index.html','style.css','store.js','ui.js','home.js','academics.js','modules.js','system.js','cloud.js','app.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 // Remove Rollbook's old offline cache (this only deletes cached app files, never your records)
