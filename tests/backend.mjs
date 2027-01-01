@@ -69,4 +69,8 @@ await run(); assert.equal(pushes.length, 2);
 const latest = await (await req('/push/latest', { endpoint }, { STORE }, false)).json();
 assert.match(latest.body, /new assignment/);
 assert.equal((await req('/push/latest', { endpoint: endpoint + 'x' }, { STORE }, false)).status, 401);
+const seer = { run: async (m, input) => { assert.equal(input.messages[0].content[1].type, 'image_url'); return { response: '[{"code":"22AIM51","name":"CN","present":34,"total":40,"percent":85,"asOf":"2026-12-19"},{"code":"X","present":9,"total":5},{"name":"y","present":null,"total":3}]' }; } };
+const seen = await (await req('/attendance', { image: 'data:image/jpeg;base64,AA' }, { AI: seer })).json();
+assert.equal(seen.subjects.length, 1); assert.equal(seen.subjects[0].present, 34);
+assert.equal((await req('/attendance', { image: 'https://x' }, { AI: seer })).status, 400);
 console.log('BACKEND TESTS PASSED');

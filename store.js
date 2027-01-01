@@ -73,20 +73,28 @@ function advice({ p, t }) {
   if (g >= 100) return '100% is out of reach now';
   return `Attend next ${Math.ceil((g * t - 100 * p) / (100 - g))} to reach ${g}%`;
 }
+// A subject's standing. With portal totals (from a screenshot), only marks AFTER that date are added to them.
+function stats(s) {
+  if (!s.official) return count(s.marks);
+  const after = count(Object.fromEntries(Object.entries(s.marks).filter(([d]) => d > s.official.asOf)));
+  const p = s.official.p + after.p, t = s.official.t + after.t;
+  return { p, a: t - p, t, pc: t ? Math.round(p * 100 / t) : 0 };
+}
 const isLow = c => c.t > 0 && c.p * 100 < prefs.target * c.t;
 function total(list = live()) {
   const sum = { p: 0, a: 0, t: 0 };
-  list.forEach(([, s]) => { const c = count(s.marks); sum.p += c.p; sum.a += c.a; sum.t += c.t; });
+  list.forEach(([, s]) => { const c = stats(s); sum.p += c.p; sum.a += c.a; sum.t += c.t; });
   sum.pc = sum.t ? Math.round(sum.p * 100 / sum.t) : 0;
   return sum;
 }
 // Overall percentage after each marked day, for the trend line
 function trend() {
   const days = {};
-  live().forEach(([, s]) => Object.entries(s.marks).forEach(([d, m]) => {
-    if (m.v) { days[d] ||= [0, 0]; days[d][0] += m.v === 'P'; days[d][1]++; }
-  }));
   let p = 0, t = 0;
+  live().forEach(([, s]) => { if (s.official) { p += s.official.p; t += s.official.t; } });
+  live().forEach(([, s]) => Object.entries(s.marks).forEach(([d, m]) => {
+    if (m.v && !(s.official && d <= s.official.asOf)) { days[d] ||= [0, 0]; days[d][0] += m.v === 'P'; days[d][1]++; }
+  }));
   return Object.keys(days).sort().map(d => { p += days[d][0]; t += days[d][1]; return { d, pc: p * 100 / t }; });
 }
 

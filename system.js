@@ -20,7 +20,7 @@ function reply(q) {
     const words = t.match(/[a-z0-9]+/g);
     const hit = live().filter(([, s]) => { const name = s.name.toLowerCase(), initials = name.split(/\s+/).map(w => w[0]).join(''); return t.includes(name) || words.includes(initials) || words.includes((s.code || '').toLowerCase()); });
     const list = hit.length ? hit : live();
-    return list.map(([, s]) => { const c = count(s.marks); return `${s.name}: ${c.pc}% (${c.p}/${c.t}). ${advice(c)}.`; }).join('\n') || 'No subjects yet.';
+    return list.map(([, s]) => { const c = stats(s); return `${s.name}: ${c.pc}% (${c.p}/${c.t}). ${advice(c)}.`; }).join('\n') || 'No subjects yet.';
   }
   if (/task|deadline|due|upcoming/.test(t)) return pendingTasks().slice(0, 8).map(x => `• ${x.title}${x.due ? ' — ' + niceDay(x.due) : ''}`).join('\n') || 'No pending tasks.';
   const found = Object.values(S.items).filter(i => !i.del && [i.title, i.text, i.notes].join(' ').toLowerCase().includes(t)).slice(0, 8);
@@ -50,7 +50,7 @@ ACT.ask = el => ask(el.dataset.q);
 // ---------- Automations: fixed local rules that run while the app is open ----------
 const RULES = {
   attendance: { name: 'Low attendance alert', when: 'A subject is below your target', then: 'Create a high-priority task',
-    find: () => live().filter(([, s]) => isLow(count(s.marks))).map(([id, s]) => ({ key: `att-${id}-${today().slice(0, 7)}`, title: `Attendance low in ${s.name}: ${advice(count(s.marks))}`, due: today() })) },
+    find: () => live().filter(([, s]) => isLow(stats(s))).map(([id, s]) => ({ key: `att-${id}-${today().slice(0, 7)}`, title: `Attendance low in ${s.name}: ${advice(stats(s))}`, due: today() })) },
   exam: { name: 'Exam preparation', when: 'An exam is within 7 days', then: 'Create a preparation task',
     find: () => items('exam').filter(e => e.date >= today() && e.date <= addDays(today(), 7)).map(e => ({ key: `exam-${e.id}-${e.date}`, title: `Prepare for ${e.title}`, due: e.date < addDays(today(), 1) ? e.date : addDays(e.date, -1) })) },
   bill: { name: 'Bill reminder', when: 'A bill is due soon', then: 'Create a payment task',

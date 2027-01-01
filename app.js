@@ -6,30 +6,22 @@ function navButton(p) {
   const n = p === 'inbox' ? unread().length : p === 'automations' ? items('log').filter(l => l.status === 'Pending').length : 0;
   return `<button class="${view.page === p ? 'on' : ''}" data-act="go" data-page="${p}">${icon(p)}<span>${label(p)}</span>${n ? `<em>${n}</em>` : ''}</button>`;
 }
+let shown = '';
 function render() {
   const r = document.documentElement;
   r.dataset.theme = prefs.theme; r.dataset.colour = prefs.colour;
-  $('#side').innerHTML = `<div class="logo">${icon('assistant')} AURA</div>` + NAV.map(navButton).join('');
+  $('#side').innerHTML = `<div class="logo">${icon('assistant')} AURA</div><nav>${NAV.map(navButton).join('')}</nav>
+    <button class="me" data-act="go" data-page="settings"><b>${esc((prefs.name || 'A')[0].toUpperCase())}</b><span>${esc(prefs.name)}</span></button>`;
   $('#bottom').innerHTML = ['home', 'academics', 'tasks', 'calendar'].map(navButton).join('') + `<button data-act="menu">${icon('more')}<span>More</span></button>`;
   const alerts = pendingTasks().filter(t => t.due && t.due <= today()).length + unread().length;
   $('#bell').innerHTML = icon('bell') + (alerts ? `<em>${alerts}</em>` : '');
   $('#app').innerHTML = PAGES[view.page]();
+  const here = view.page + (view.tab || '') + (view.id || ''); // fade in only when you move to another screen
+  if (here !== shown) { $('#app').classList.remove('enter'); void $('#app').offsetWidth; $('#app').classList.add('enter'); shown = here; countUp(); }
 }
 ACT.menu = () => dialog(`<div class="menu">${NAV.map(navButton).join('')}</div>`);
 ACT.theme = () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; savePrefs(); };
 ACT.bell = () => dialog(`<h3>Needs attention</h3><ul class="plain">${briefing().map(l => `<li>${esc(l)}</li>`).join('')}</ul>`);
-ACT.search = () => {
-  dialog('<input type="search" id="q" placeholder="Search subjects, tasks, notes…" autocomplete="off"><div id="hits"></div>');
-  $('#q').oninput = e => {
-    const q = e.target.value.toLowerCase().trim();
-    const PAGE_OF = { task: 'tasks', note: 'knowledge', message: 'inbox', event: 'calendar', reminder: 'personal', exam: 'academics', absence: 'academics', semester: 'academics', slot: 'academics', log: 'automations' };
-    const hits = !q ? [] : [
-      ...live().filter(([, s]) => (s.name + ' ' + (s.code || '')).toLowerCase().includes(q)).map(([id, s]) => `<button class="row" data-act="hit" data-id="${esc(id)}">Subject · ${esc(s.name)}</button>`),
-      ...Object.values(S.items).filter(i => !i.del && [i.title, i.text, i.notes].join(' ').toLowerCase().includes(q)).map(i => `<button class="row" data-act="go" data-page="${PAGE_OF[i.type] || 'personal'}">${esc(label(i.type))} · ${esc(i.title)}</button>`)
-    ];
-    $('#hits').innerHTML = hits.slice(0, 12).join('') || (q ? empty('No matches.') : '');
-  };
-};
 ACT.hit = el => { $('#dlg').close(); ACT.subject(el); };
 
 // One set of listeners for the whole app: elements say what they do with data-… attributes

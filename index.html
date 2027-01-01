@@ -8,14 +8,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <aside id="side"></aside>
 <div id="wrap">
   <header>
-    <button class="search" data-act="search">Search anything…  <kbd>Ctrl K</kbd></button>
-    <button class="ib" data-act="theme" aria-label="Switch light or dark theme">☀</button>
+    <button class="search" data-act="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 110 14 7 7 0 010-14zM16 16l5 5"/></svg><span>Search or run a command…</span><kbd>Ctrl K</kbd></button>
+    <button class="ib" data-act="theme" aria-label="Switch light or dark theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 110 8 4 4 0 010-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></button>
     <button class="ib" data-act="bell" id="bell" aria-label="Notifications"></button>
   </header>
   <main id="app"></main>
@@ -32,6 +33,7 @@
 <script src="system.js"></script>
 <script src="docs.js"></script>
 <script src="cloud.js"></script>
+<script src="effects.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

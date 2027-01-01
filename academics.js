@@ -21,8 +21,12 @@ PAGES.academics = () => {
   if (tab === 'Attendance') {
     const sems = items('semester'), list = live().filter(([, s]) => !view.sem || s.sem === view.sem), sum = total(list);
     const filter = sems.length ? `<select data-change="sem"><option value="">All semesters</option>${sems.map(s => `<option value="${esc(s.id)}" ${s.id === view.sem ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}</select>` : '';
-    return head + card('Overall', `<div class="split">${ring(sum.pc)}<div>${chip('Present: ' + sum.p)} ${chip('Absent: ' + sum.a)} ${chip('Total: ' + sum.t)}<p>${advice(sum)}</p></div></div>`, filter)
-      + card('Subjects', list.map(([id, s]) => { const c = count(s.marks); return `<button class="row" data-act="subject" data-id="${esc(id)}"><span class="grow"><b>${esc(s.name)}</b><small>${advice(c)}</small></span>${s.arrear ? chip('Arrear', 'High') : ''}<b class="pc ${isLow(c) ? 'bad' : ''}">${c.pc}%</b></button>`; }).join('') || empty('Add your first subject.'), btn('+ Subject', 'addSubject', '', 'b f'));
+    return head + card('Overall attendance', `<div class="split">${ring(sum.pc)}<div>${chip('Present: ' + sum.p)} ${chip('Absent: ' + sum.a)} ${chip('Total: ' + sum.t)}<p>${advice(sum)}</p></div></div>`, filter)
+      + `<div class="ch section"><h2>Subjects</h2><div class="btns">${btn('Update from screenshot', 'shot', '', 'b f')}${btn('+ Subject', 'addSubject')}</div></div>`
+      + (list.length ? `<div class="subjects">${list.map(([id, s]) => { const c = stats(s); return `<button class="card subject ${isLow(c) ? 'low' : ''}" data-act="subject" data-id="${esc(id)}">
+        <span class="top"><span>${esc(s.code || 'No code')}</span>${s.arrear ? chip('Arrear', 'High') : ''}</span><b class="name">${esc(s.name)}</b>
+        <span class="num">${c.pc}<i>%</i></span><span class="meter"><span style="width:${c.pc}%"></span><u style="left:${prefs.target}%"></u></span>
+        <small>${c.p} of ${c.t} attended</small><small class="tip">${advice(c)}</small></button>`; }).join('')}</div>` : card('', empty('Add your first subject, or start from a screenshot.')));
   }
   if (tab === 'Timetable') {
     const slots = items('slot').filter(s => S.subjects[s.subject] && !S.subjects[s.subject].del).sort((a, b) => a.start.localeCompare(b.start));
@@ -46,15 +50,16 @@ function subjectPage(id) {
     const k = iso(new Date(y, mo, d)), v = s.marks[k]?.v || '';
     cells += `<button class="${v} ${k === now ? 't' : ''}" data-act="mark" data-day="${k}" ${k > now ? 'disabled' : ''} aria-label="${k} ${v === 'P' ? 'present' : v === 'A' ? 'absent' : ''}">${d}</button>`;
   }
-  const c = count(s.marks, view.all ? null : iso(m).slice(0, 7)), overall = count(s.marks), left = classesLeft(id);
+  const c = view.all ? stats(s) : count(s.marks, iso(m).slice(0, 7)), overall = stats(s), left = classesLeft(id);
   const pct = (p, t) => t ? Math.round(p * 100 / t) : 0;
   const projection = left === null ? empty('Set semester dates (Semesters tab) and add this subject to the timetable to see a projection.')
     : `<p><b>${left}</b> classes left. Attend all: <b>${pct(overall.p + left, overall.t + left)}%</b> · Miss all: <b>${pct(overall.p, overall.t + left)}%</b></p>`;
   const history = Object.entries(s.marks).filter(([, x]) => x.v).sort().reverse();
   return title(esc(s.name), esc([s.code, semName(s.sem)].filter(Boolean).join(' · ')), btn('← All subjects', 'go', 'data-page="academics"') + btn('Edit', 'editSubject') + btn('Delete', 'delSubject', '', 'b d'))
+    + (s.official ? `<p class="notice">Portal totals: <b>${s.official.p} of ${s.official.t}</b> up to ${niceDay(s.official.asOf)} ${s.official.asOf.slice(0, 4)}. Days you mark after that are added on top. ${btn('Remove', 'dropOfficial', '', 'link bad')}</p>` : '')
     + `<div class="grid">${card('Attendance', `<div class="nav">${btn('‹', 'month', 'data-n="-1" aria-label="Previous month"', 'link')}<b>${m.toLocaleString('en', { month: 'long', year: 'numeric' })}</b>${btn('›', 'month', 'data-n="1" aria-label="Next month"', 'link')}</div><div class="cal">${cells}</div>`)}
     ${card('Summary', `<div class="btns">${btn('This month', 'range', 'data-all=""', 'b ' + (view.all ? '' : 'f'))}${btn('All months', 'range', 'data-all="1"', 'b ' + (view.all ? 'f' : ''))}</div><div class="center">${ring(c.pc)}<div>${chip('Present: ' + c.p)} ${chip('Absent: ' + c.a)} ${chip('Total: ' + c.t)}</div><p>Overall: ${advice(overall)}</p></div>`)}
-    ${card('What-if simulator', `<div class="form2"><label>If I attend<input type="number" min="0" id="wa" value="0" data-input="whatif"></label><label>and miss<input type="number" min="0" id="wm" value="0" data-input="whatif"></label></div><p id="wr">${overall.pc}% — ${advice(overall)}</p>`)}
+    ${card('What-if simulator', `<div class="sliders"><label>If I attend <output id="oa">0</output><input type="range" min="0" max="40" id="wa" value="0" data-input="whatif"></label><label>and miss <output id="om">0</output><input type="range" min="0" max="40" id="wm" value="0" data-input="whatif"></label></div><p id="wr">${overall.pc}% — ${advice(overall)}</p>`)}
     ${card('Projection', projection)}
     ${card('Internal assessment marks', (s.ia || []).map((x, i) => `<div class="row"><span class="grow">${esc(x.name)}</span><b>${x.got} / ${x.max}</b>${btn('✕', 'delIA', `data-i="${i}" aria-label="Delete"`, 'link bad')}</div>`).join('') || empty('No marks yet.'), btn('+ Marks', 'addIA'))}
     ${card('History', `<div class="scroll">${history.map(([d, x]) => `<div class="row"><span class="grow">${niceDay(d)} ${d.slice(0, 4)}</span>${chip(x.v === 'P' ? 'Present' : 'Absent', x.v)}</div>`).join('') || empty('No classes marked yet.')}</div>`)}</div>`;
@@ -97,7 +102,9 @@ ACT.addIA = () => dialog(`<h3>Add marks</h3>${field(['name', 'Assessment (e.g. I
 });
 ACT.delIA = el => { if (confirm('Delete these marks?')) { current().ia.splice(+el.dataset.i, 1); touch(); } };
 function whatIf() {
-  const c = count(current().marks), a = Math.max(0, Math.floor(+$('#wa').value || 0)), m = Math.max(0, Math.floor(+$('#wm').value || 0));
+  const c = stats(current()), a = Math.max(0, Math.floor(+$('#wa').value || 0)), m = Math.max(0, Math.floor(+$('#wm').value || 0));
   const p = c.p + a, t = c.t + a + m;
+  $('#oa').textContent = a; $('#om').textContent = m;
   $('#wr').textContent = `${t ? Math.round(p * 100 / t) : 0}% — ${advice({ p, t })}`;
 }
+ACT.dropOfficial = () => { if (confirm('Go back to counting only the days you marked?')) { delete current().official; touch(); } };

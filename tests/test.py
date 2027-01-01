@@ -120,6 +120,31 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('#summary')?.textContent.startsWith('Short summary')"); page.click('dialog [data-close]')
     page.evaluate("() => { prefs.api = ''; user = null }")
 
+    # Screenshot: matched by code, reviewed, then applied on top of which later marks count
+    import base64, io
+    from PIL import Image
+    pic = io.BytesIO(); Image.new('RGB', (2400, 900), 'white').save(pic, 'PNG')
+    page.evaluate("""() => { S.subjects.s0.code = '22AIM51'; S.subjects.s0.marks = {'2020-01-01': {v: 'A', u: 1}}; delete S.subjects.s0.official;
+      prefs.api = 'https://x.test'; user = {email: 'a@b'};
+      window.backend = async (p, b) => { window.sent = b; return {subjects: [{code: '22-AIM51', name: 'CN', present: 30, total: 40, percent: 75, asOf: '2026-01-10'}]} };
+      view = {page: 'academics'}; render() }""")
+    with page.expect_file_chooser() as fc: page.click('[data-act=shot]')
+    fc.value.set_files({'name': 'a.png', 'mimeType': 'image/png', 'buffer': pic.getvalue()})
+    page.wait_for_selector('dialog [name=p0]'); assert page.input_value('dialog [name=s0]') == 's0'
+    assert page.evaluate("sent.image.startsWith('data:image/jpeg')")
+    page.click('dialog .b.f'); page.wait_for_selector('dialog', state='hidden')
+    assert page.evaluate("stats(S.subjects.s0)") == {'p': 30, 'a': 10, 't': 40, 'pc': 75}
+    page.evaluate("S.subjects.s0.marks['2026-02-02'] = {v: 'P', u: 2}"); assert page.evaluate("stats(S.subjects.s0).t") == 41
+    page.screenshot(animations='disabled', path='/tmp/claude-0/subjects.png')
+    page.evaluate("() => { prefs.api = ''; user = null }")
+
+    # Command bar and orbit
+    page.evaluate("view = {page:'home'}; render()"); page.keyboard.press('Control+k'); page.fill('#q', 'go to tasks'); page.keyboard.press('Enter')
+    assert page.evaluate('view.page') == 'tasks'
+    page.evaluate("view = {page:'home'}; render()"); page.hover('.legend button >> nth=0')
+    assert page.evaluate("document.querySelector('.orbit').classList.contains('hover')")
+    page.click('.legend button >> nth=0'); assert page.evaluate('view.page') == 'academics' and page.evaluate('!!view.id')
+
     # 4. Backup then restore into an empty app
     with page.expect_download() as d: page.evaluate('ACT.export()')
     backup = open(d.value.path()).read()
@@ -129,14 +154,14 @@ with sync_playwright() as p:
         page.click(f'#side [data-page={name}]')
     for tab in ['Week', 'Day']:
         page.click('#side [data-page=calendar]'); page.click(f'[data-tab={tab}]')
-    page.click('#side [data-page=home]'); page.screenshot(path='/tmp/claude-0/desk.png')
-    assert page.is_visible('.dock'); page.click('[data-act=theme]'); page.screenshot(path='/tmp/claude-0/light.png'); page.click('[data-act=theme]')
+    page.click('#side [data-page=home]'); page.wait_for_timeout(1500); page.screenshot(animations='disabled', path='/tmp/claude-0/desk.png')
+    assert page.is_visible('.dock'); page.click('[data-act=theme]'); page.screenshot(animations='disabled', path='/tmp/claude-0/light.png'); page.click('[data-act=theme]')
 
-    page.set_viewport_size({'width': 375, 'height': 800})
+    page.set_viewport_size({'width': 375, 'height': 800}); assert not page.is_visible('#side')
     for name in ['home','academics','tasks','calendar','knowledge','inbox','personal','automations','settings','assistant']:
         page.evaluate("p => { view = {page:p}; render() }", name)
         w = page.evaluate('document.documentElement.scrollWidth'); assert w <= 375, (name, w)
-    page.evaluate("view = {page:'home'}; render()"); page.screenshot(path='/tmp/claude-0/phone.png')
+    page.evaluate("view = {page:'home'}; render()"); page.screenshot(animations='disabled', path='/tmp/claude-0/phone.png')
 
     n = page.evaluate("Object.keys(S.items).length")
     page.evaluate("localStorage.clear()"); page.reload()

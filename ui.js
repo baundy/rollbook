@@ -18,7 +18,9 @@ const ICONS = {
   bell: 'M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 22h4',
   sun: 'M12 8a4 4 0 110 8 4 4 0 010-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
   search: 'M11 4a7 7 0 110 14 7 7 0 010-14zM16 16l5 5',
-  more: 'M5 12h.010M12 12h.010M19 12h.010'
+  more: 'M5 12h.010M12 12h.010M19 12h.010',
+  upload: 'M12 15V4M8 8l4-4 4 4M4 15v5h16v-5',
+  camera: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 110 7 3.500 3.500 0 010-7z'
 };
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 
@@ -33,6 +35,7 @@ const tabs = (list, current) => `<nav class="tabs">${list.map(t => btn(t, 'tab',
 
 function ring(pc, size = 130) {
   return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 120 120" role="img" aria-label="${pc}%">
+  <defs><linearGradient id="grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="var(--ok)"/><stop offset="1" stop-color="var(--p)"/></linearGradient></defs>
   <circle cx="60" cy="60" r="50" class="trk"/>${pc ? `<circle cx="60" cy="60" r="50" class="val" pathLength="100" stroke-dasharray="${pc} 100" transform="rotate(-90 60 60)"/>` : ''}
   <text x="60" y="68" text-anchor="middle">${pc}%</text></svg>`;
 }
